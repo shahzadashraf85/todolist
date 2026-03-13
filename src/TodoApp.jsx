@@ -1,39 +1,120 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { supabase } from './supabaseClient';
 import { useNavigate } from 'react-router-dom';
+import { message } from 'antd';
 
 const TodoApp = () => {
   const [tasks, setTasks] = useState([]);
   const [inputValue, setInputValue] = useState('');
   const [filter, setFilter] = useState('all'); // all, active, completed
+  const [loading, setLoading] = useState(true);
+  const [currentUser, setCurrentUser] = useState(null);
   const navigate = useNavigate();
 
-  const addTask = (e) => {
-    if (e) e.preventDefault();
-    if (!inputValue.trim()) return;
-    
-    const newTask = {
-      id: Date.now(),
-      text: inputValue,
-      completed: false,
+  // Fetch user and tasks on mount
+  useEffect(() => {
+    const getUserAndTasks = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        setCurrentUser(user);
+        fetchTasks(user.id);
+      } else {
+        navigate('/');
+      }
     };
+    getUserAndTasks();
+  }, [navigate]);
+
+  const fetchTasks = async (userId) => {
+    setLoading(true);
+    try {
+      const { data, error } = await supabase
+        .from('todos')
+        .select('*')
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+      setTasks(data || []);
+    } catch (error) {
+      message.error('Error fetching tasks: ' + error.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const addTask = async (e) => {
+    if (e) e.preventDefault();
+    if (!inputValue.trim() || !currentUser) return;
     
-    setTasks([...tasks, newTask]);
-    setInputValue('');
+    try {
+      const { data, error } = await supabase
+        .from('todos')
+        .insert([{ 
+          text: inputValue, 
+          user_id: currentUser.id, 
+          completed: false 
+        }])
+        .select();
+
+      if (error) throw error;
+      
+      setTasks([data[0], ...tasks]);
+      setInputValue('');
+    } catch (error) {
+      message.error('Failed to add task: ' + error.message);
+    }
   };
 
-  const toggleTask = (id) => {
-    setTasks(tasks.map(task => 
-      task.id === id ? { ...task, completed: !task.completed } : task
-    ));
+  const toggleTask = async (id, currentStatus) => {
+    try {
+      const { error } = await supabase
+        .from('todos')
+        .update({ completed: !currentStatus })
+        .eq('id', id);
+
+      if (error) throw error;
+      
+      setTasks(tasks.map(task => 
+        task.id === id ? { ...task, completed: !task.completed } : task
+      ));
+    } catch (error) {
+      message.error('Failed to update task: ' + error.message);
+    }
   };
 
-  const deleteTask = (id) => {
-    setTasks(tasks.filter(task => task.id !== id));
+  const deleteTask = async (id) => {
+    try {
+      const { error } = await supabase
+        .from('todos')
+        .delete()
+        .eq('id', id);
+
+      if (error) throw error;
+      
+      setTasks(tasks.filter(task => task.id !== id));
+    } catch (error) {
+      message.error('Failed to delete task: ' + error.message);
+    }
   };
 
-  const clearCompleted = () => {
-    setTasks(tasks.filter(task => !task.completed));
+  const clearCompleted = async () => {
+    const completedIds = tasks.filter(t => t.completed).map(t => t.id);
+    if (completedIds.length === 0) return;
+
+    try {
+      const { error } = await supabase
+        .from('todos')
+        .delete()
+        .in('id', completedIds);
+
+      if (error) throw error;
+      
+      setTasks(tasks.filter(task => !task.completed));
+      message.success('Cleared completed tasks');
+    } catch (error) {
+      message.error('Failed to clear tasks: ' + error.message);
+    }
   };
 
   const handleLogout = async () => {
@@ -106,8 +187,11 @@ const TodoApp = () => {
           </div>
         </div>
 
-        {/* User Actions */}
+        {/* User Info & Logout */}
         <div className="pt-6 border-t border-indigo-800">
+          <div className="mb-4 px-2 overflow-hidden text-ellipsis whitespace-nowrap text-xs text-indigo-400">
+            {currentUser?.email}
+          </div>
           <button 
             onClick={handleLogout}
             className="w-full flex items-center justify-center space-x-2 py-3 rounded-xl border border-indigo-700 hover:bg-indigo-800 transition-colors text-indigo-200"
@@ -129,7 +213,7 @@ const TodoApp = () => {
           </p>
           <div className="flex items-center space-x-2">
             <span className="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-600 font-bold text-xs uppercase">
-              UI
+              {currentUser?.email?.substring(0, 2) || 'UI'}
             </span>
           </div>
         </header>
@@ -156,7 +240,11 @@ const TodoApp = () => {
 
           {/* Task List */}
           <div className="space-y-3">
-            {filteredTasks.length === 0 ? (
+            {loading ? (
+              <div className="flex justify-center py-20">
+                <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-indigo-600"></div>
+              </div>
+            ) : filteredTasks.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-20 text-slate-300 bg-slate-50/50 rounded-3xl border-2 border-dashed border-slate-100">
                 <svg className="w-16 h-16 mb-4 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 012 2v0a2 2 0 01-2 2h-2a2 2 0 00-2 2v0a2 2 0 002 2h2a2 2 0 012 2v0" />
@@ -169,7 +257,7 @@ const TodoApp = () => {
                   key={task.id} 
                   className={`group flex items-center justify-between p-5 bg-white border border-slate-100 rounded-2xl hover:border-indigo-200 hover:shadow-md transition-all ${task.completed ? 'bg-slate-50/50' : ''}`}
                 >
-                  <div className="flex items-center space-x-4 flex-1 cursor-pointer" onClick={() => toggleTask(task.id)}>
+                  <div className="flex items-center space-x-4 flex-1 cursor-pointer" onClick={() => toggleTask(task.id, task.completed)}>
                     <div className={`w-7 h-7 rounded-lg border-2 flex items-center justify-center transition-all ${
                       task.completed 
                       ? 'bg-indigo-500 border-indigo-500 text-white' 
