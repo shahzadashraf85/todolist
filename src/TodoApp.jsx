@@ -50,106 +50,157 @@ const TodoApp = () => {
   const activeCount = tasks.filter(task => !task.completed).length;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-indigo-50 to-blue-100 py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md mx-auto">
-        <div className="flex justify-between items-center mb-10">
-          <h1 className="text-4xl font-extrabold text-indigo-900 tracking-tight">Todo List</h1>
-          <button 
-            onClick={handleLogout}
-            className="text-sm font-medium text-indigo-600 hover:text-indigo-800 transition-colors"
-          >
-            Logout
-          </button>
+    <div className="flex h-screen bg-slate-50 overflow-hidden font-sans">
+      {/* Sidebar */}
+      <aside className="w-64 bg-indigo-900 text-white flex flex-col p-6 shadow-2xl z-10 transition-all">
+        <div className="mb-10">
+          <h1 className="text-2xl font-bold tracking-tight mb-2">Todo Pro</h1>
+          <div className="h-1 w-12 bg-indigo-400 rounded-full"></div>
         </div>
 
-        <div className="bg-white rounded-2xl shadow-xl overflow-hidden border border-indigo-50">
+        <div className="flex-1 space-y-8">
+          {/* Status Section */}
+          <div>
+            <p className="text-xs uppercase tracking-widest text-indigo-300 font-semibold mb-4">Status</p>
+            <div className="bg-indigo-800/50 rounded-xl p-4 border border-indigo-700">
+              <span className="text-3xl font-bold">{activeCount}</span>
+              <p className="text-indigo-300 text-sm mt-1">items left to do</p>
+            </div>
+          </div>
+
+          {/* Filters Section */}
+          <div>
+            <p className="text-xs uppercase tracking-widest text-indigo-300 font-semibold mb-4">Filters</p>
+            <nav className="space-y-2">
+              {['all', 'active', 'completed'].map((type) => (
+                <button
+                  key={type}
+                  onClick={() => setFilter(type)}
+                  className={`w-full flex items-center px-4 py-3 rounded-xl capitalize transition-all duration-200 ${
+                    filter === type 
+                    ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-900/50 translate-x-1' 
+                    : 'text-indigo-100 hover:bg-indigo-800 hover:text-white'
+                  }`}
+                >
+                  <div className={`w-2 h-2 rounded-full mr-3 ${
+                    type === 'all' ? 'bg-blue-400' : type === 'active' ? 'bg-yellow-400' : 'bg-green-400'
+                  }`}></div>
+                  {type}
+                </button>
+              ))}
+            </nav>
+          </div>
+
+          {/* Actions Section */}
+          <div>
+            <p className="text-xs uppercase tracking-widest text-indigo-300 font-semibold mb-4">Actions</p>
+            <button
+              onClick={clearCompleted}
+              className="w-full flex items-center px-4 py-3 rounded-xl text-red-300 hover:bg-red-500/10 hover:text-red-400 border border-transparent hover:border-red-500/30 transition-all"
+            >
+              <svg className="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              </svg>
+              Clear Completed
+            </button>
+          </div>
+        </div>
+
+        {/* User Actions */}
+        <div className="pt-6 border-t border-indigo-800">
+          <button 
+            onClick={handleLogout}
+            className="w-full flex items-center justify-center space-x-2 py-3 rounded-xl border border-indigo-700 hover:bg-indigo-800 transition-colors text-indigo-200"
+          >
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+            </svg>
+            <span>Sign Out</span>
+          </button>
+        </div>
+      </aside>
+
+      {/* Main Content */}
+      <main className="flex-1 flex flex-col overflow-hidden bg-white">
+        {/* Header */}
+        <header className="h-16 border-b border-slate-100 flex items-center justify-between px-8 bg-white/80 backdrop-blur-md">
+          <p className="text-slate-400 text-sm font-medium uppercase tracking-wider">
+            {filter === 'all' ? 'All Tasks' : `${filter} Tasks`}
+          </p>
+          <div className="flex items-center space-x-2">
+            <span className="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-600 font-bold text-xs uppercase">
+              UI
+            </span>
+          </div>
+        </header>
+
+        <div className="flex-1 overflow-y-auto p-8 max-w-4xl w-full mx-auto">
           {/* Add Task Input */}
-          <form onSubmit={addTask} className="p-6 border-b border-indigo-50 bg-white">
-            <div className="flex space-x-3">
+          <div className="mb-10">
+            <form onSubmit={addTask} className="relative group">
               <input
                 type="text"
                 value={inputValue}
                 onChange={(e) => setInputValue(e.target.value)}
-                placeholder="What needs to be done?"
-                className="flex-1 px-4 py-3 bg-indigo-50/50 border-none rounded-xl focus:ring-2 focus:ring-indigo-500 text-indigo-900 placeholder-indigo-300 transition-all outline-none"
+                placeholder="Write your next task..."
+                className="w-full pl-6 pr-24 py-5 bg-slate-50 border-2 border-slate-100 rounded-3xl focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-500/10 text-slate-800 text-lg placeholder-slate-300 transition-all outline-none shadow-sm"
               />
               <button
                 type="submit"
-                className="px-6 py-3 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 active:scale-95 transition-all shadow-md shadow-indigo-200"
+                className="absolute right-3 top-3 bottom-3 px-8 bg-indigo-600 text-white rounded-2xl font-bold hover:bg-indigo-700 hover:shadow-lg hover:shadow-indigo-200 active:scale-95 transition-all outline-none"
               >
-                Add
+                Add Task
               </button>
-            </div>
-          </form>
+            </form>
+          </div>
 
           {/* Task List */}
-          <ul className="divide-y divide-indigo-50 max-h-[400px] overflow-y-auto">
+          <div className="space-y-3">
             {filteredTasks.length === 0 ? (
-              <li className="p-10 text-center text-indigo-300 italic">
-                No tasks to show.
-              </li>
+              <div className="flex flex-col items-center justify-center py-20 text-slate-300 bg-slate-50/50 rounded-3xl border-2 border-dashed border-slate-100">
+                <svg className="w-16 h-16 mb-4 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 012 2v0a2 2 0 01-2 2h-2a2 2 0 00-2 2v0a2 2 0 002 2h2a2 2 0 012 2v0" />
+                </svg>
+                <p className="text-lg font-medium">Nothing to see in {filter}</p>
+              </div>
             ) : (
               filteredTasks.map(task => (
-                <li 
+                <div 
                   key={task.id} 
-                  className={`group flex items-center justify-between p-4 hover:bg-indigo-50/30 transition-colors ${task.completed ? 'opacity-60' : ''}`}
+                  className={`group flex items-center justify-between p-5 bg-white border border-slate-100 rounded-2xl hover:border-indigo-200 hover:shadow-md transition-all ${task.completed ? 'bg-slate-50/50' : ''}`}
                 >
                   <div className="flex items-center space-x-4 flex-1 cursor-pointer" onClick={() => toggleTask(task.id)}>
-                    <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center transition-all ${
-                      task.completed ? 'bg-indigo-500 border-indigo-500' : 'border-indigo-200 group-hover:border-indigo-400'
+                    <div className={`w-7 h-7 rounded-lg border-2 flex items-center justify-center transition-all ${
+                      task.completed 
+                      ? 'bg-indigo-500 border-indigo-500 text-white' 
+                      : 'border-slate-200 group-hover:border-indigo-400'
                     }`}>
                       {task.completed && (
-                        <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M5 13l4 4L19 7" />
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7" />
                         </svg>
                       )}
                     </div>
-                    <span className={`text-lg font-medium transition-all ${
-                      task.completed ? 'line-through text-indigo-400' : 'text-indigo-800'
+                    <span className={`text-lg font-semibold transition-all ${
+                      task.completed ? 'line-through text-slate-300 decoration-slate-400' : 'text-slate-700'
                     }`}>
                       {task.text}
                     </span>
                   </div>
                   <button
                     onClick={() => deleteTask(task.id)}
-                    className="p-2 text-indigo-300 hover:text-red-500 lg:opacity-0 group-hover:opacity-100 transition-opacity"
+                    className="p-2 text-slate-300 hover:text-red-500 hover:bg-red-50 translate-x-2 opacity-0 group-hover:opacity-100 group-hover:translate-x-0 rounded-xl transition-all"
                   >
                     <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                     </svg>
                   </button>
-                </li>
+                </div>
               ))
             )}
-          </ul>
-
-          {/* Footer / Filters */}
-          <div className="p-4 bg-indigo-50/30 flex flex-col sm:flex-row items-center justify-between space-y-4 sm:space-y-0 text-sm font-medium text-indigo-400 border-t border-indigo-100">
-            <span>{activeCount} items left</span>
-            
-            <div className="flex space-x-1">
-              {['all', 'active', 'completed'].map((type) => (
-                <button
-                  key={type}
-                  onClick={() => setFilter(type)}
-                  className={`px-3 py-1 rounded-md capitalize transition-all ${
-                    filter === type ? 'bg-white text-indigo-600 shadow-sm' : 'hover:text-indigo-600'
-                  }`}
-                >
-                  {type}
-                </button>
-              ))}
-            </div>
-
-            <button
-              onClick={clearCompleted}
-              className="hover:text-red-500 transition-colors"
-            >
-              Clear Completed
-            </button>
           </div>
         </div>
-      </div>
+      </main>
     </div>
   );
 };
